@@ -1,0 +1,25 @@
+[project]
+name = "proofmark"
+version = "0.1.0"
+description = "Keep the labelled formulas of a Typst document in step with their Rocq proofs"
+readme = "README.md"
+requires-python = ">=3.11"  # tomllib
+# Pygments 2.18 added the Typst lexer; the tool still runs without it, uncolored.
+dependencies = ["pygments>=2.18"]
+keywords = ["typst", "rocq", "coq", "formal verification", "proof assistant"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+# Before publishing: authors, license, project.urls.
+
+[project.scripts]
+proofmark = "proofmark.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"

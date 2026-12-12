@@ -1,0 +1,9 @@
+document = "main.typ"
+root = "../../.."
+certificate = "proofmark.json"
+
+[rocq]
+directory = "rocq"
+logical-path = "Fixture"
+modules = ["Paper"]
+allowed-axioms = "rocq/allowed-axioms.txt"

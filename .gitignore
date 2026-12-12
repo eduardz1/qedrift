@@ -1,0 +1,4 @@
+__pycache__/
+# Tytanic output
+tests/**/out/
+tests/**/diff/

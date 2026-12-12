@@ -1,0 +1,20 @@
+[
+  {"case": "unlinked", "entry": null, "live": "f", "status": [null, null]},
+  {"case": "verified", "live": "f", "status": ["verified", null],
+   "entry": {"proved": true, "statement": "s", "reviewed": {"formula": "f", "statement": "s"}}},
+  {"case": "formula changed", "live": "g", "status": ["review", "formula changed"],
+   "entry": {"proved": true, "statement": "s", "reviewed": {"formula": "f", "statement": "s"}}},
+  {"case": "statement changed", "live": "f", "status": ["review", "formal statement changed"],
+   "entry": {"proved": true, "statement": "t", "reviewed": {"formula": "f", "statement": "s"}}},
+  {"case": "both changed", "live": "g", "status": ["review", "formula and formal statement changed"],
+   "entry": {"proved": true, "statement": "t", "reviewed": {"formula": "f", "statement": "s"}}},
+  {"case": "never reviewed", "live": "f", "status": ["review", "never reviewed"],
+   "entry": {"proved": true, "statement": "s"}},
+  {"case": "admitted", "live": "f", "status": ["unproved", "relies on A.x, B.y"],
+   "entry": {"proved": false, "axioms": ["A.x", "B.y"], "statement": "s",
+             "reviewed": {"formula": "f", "statement": "s"}}},
+  {"case": "not proved", "live": "f", "status": ["unproved", "not proved"],
+   "entry": {"proved": false, "statement": "s"}},
+  {"case": "proof status missing", "live": "f", "status": ["unproved", "not proved"],
+   "entry": {"statement": "s"}}
+]
