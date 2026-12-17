@@ -1,6 +1,6 @@
 [project]
 name = "qedrift"
-version = "0.1.0"
+version = "0.2.0"
 description = "Keep the labelled formulas of a Typst document in step with their Rocq proofs"
 authors = [{ name = "Eduard Occhipinti" }]
 license = "GPL-3.0-or-later"

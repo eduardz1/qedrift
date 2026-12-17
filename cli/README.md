@@ -12,6 +12,7 @@ example with `PYTHONPATH=src`) the tool works the same, uncolored.
 
 ```sh
 uv tool install qedrift   # or: pipx install qedrift
+qedrift package @local    # the Typst package of the same version
 ```
 
 From a source checkout:

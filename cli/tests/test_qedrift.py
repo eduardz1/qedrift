@@ -12,7 +12,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -121,6 +123,55 @@ class Render(unittest.TestCase):
     def test_never_fails(self):
         self.assertEqual(render.from_html("<p>no equations</p>"), {})
         self.assertEqual(self.text("<munder><mi>x</mi></munder>"), "x")
+
+
+class Package(unittest.TestCase):
+    """The Typst package bundled with the tool, and `qedrift package`."""
+
+    def manifest(self):
+        return tomllib.loads((PACKAGE / "typst.toml").read_text())["package"]
+
+    def test_bundle_is_the_typst_package(self):
+        manifest = self.manifest()
+        expected = {"typst.toml", "LICENSE", "README.md"} | {
+            p.name for p in PACKAGE.glob("*.typ") if p.name not in manifest["exclude"]}
+        self.assertIn(manifest["entrypoint"], expected)
+        bundled = {item.name for item in qedrift.TYPST_PACKAGE.iterdir()}
+        self.assertEqual(bundled, expected)
+        for name in bundled:
+            self.assertEqual((qedrift.TYPST_PACKAGE / name).read_bytes(), (PACKAGE / name).read_bytes(), name)
+
+    def test_versions_agree(self):
+        project = tomllib.loads((PACKAGE / "cli" / "pyproject.toml").read_text())["project"]
+        self.assertEqual(project["version"], self.manifest()["version"])
+
+    def test_install(self):
+        name, version = self.manifest()["name"], self.manifest()["version"]
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.dict(os.environ, {"TYPST_PACKAGE_PATH": directory}), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            for _ in range(2):  # a second install replaces the first
+                self.assertEqual(qedrift.main(["package", "@local"]), 0)
+            installed = Path(directory) / "local" / name / version
+            self.assertEqual((installed / "lib.typ").read_bytes(), (PACKAGE / "lib.typ").read_bytes())
+            self.assertIn(f'#import "@local/{name}:{version}"', out.getvalue())
+            if shutil.which("typst"):
+                document = Path(directory) / "main.typ"
+                document.write_text(f'#import "@local/{name}:{version}" as q\n'
+                                    '#show: q.setup.with(none)\n$ x $ <eq>\n')
+                result = subprocess.run(["typst", "compile", "--package-path", directory,
+                                         str(document), str(Path(directory) / "main.pdf")],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_does_not_replace_other_directories(self):
+        name, version = self.manifest()["name"], self.manifest()["version"]
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / name / version).mkdir(parents=True)
+            with self.assertRaises(SystemExit):
+                qedrift.main(["package", directory])
+            with self.assertRaises(SystemExit):
+                qedrift.main(["package", "@preview"])
 
 
 class Display(unittest.TestCase):

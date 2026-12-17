@@ -39,6 +39,13 @@ uv tool install path/to/qedrift/cli
 PYTHONPATH=path/to/qedrift/cli/src python3 -m qedrift check   # without uv
 ```
 
+The Typst package lives at the repository root, where Typst Universe and the
+tests expect it. `cli/src/qedrift/typst` holds symbolic links to its files
+(`typst.toml`, its entrypoint and the other `.typ` files, `LICENSE`,
+`README.md`); the build follows them, so the wheel carries copies. A test checks
+that the links match the package. `uv run --project cli qedrift package @local`
+installs the working tree as `@local/qedrift:<version>`.
+
 ## Tests
 
 Run the integration suite from the repository root.
@@ -107,7 +114,10 @@ to labels themselves are only named in a review: their own review covers them.
 
 ## Releases
 
-The version appears in `cli/pyproject.toml` and `typst.toml`; keep them equal.
+The version appears in `cli/pyproject.toml` and `typst.toml`; keep them equal
+(a test and the release workflow check it). The tool ships the Typst package of
+its own version, so documents import `@local/qedrift:<version>` after
+`qedrift package @local`.
 
 1. Bump both versions on main and run the tests.
 2. Tag the commit: `git tag -a vX.Y.Z -m "QEDrift X.Y.Z"` and push the tag to

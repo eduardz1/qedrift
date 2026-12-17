@@ -25,15 +25,16 @@ Typst 0.15 and Rocq 9.2).
 
 ```sh
 uv tool install qedrift        # or: pipx install qedrift
+qedrift package @local         # install the Typst package of the same version
 ```
 
-The Typst package is not on Typst Universe yet. Pin it in your document
-repository at the same version as the tool:
-
-```sh
-git submodule add https://gitlab.inria.fr/eocchipi/qedrift.git packages/qedrift
-git -C packages/qedrift checkout v0.1.0
-```
+The Typst package is not on Typst Universe yet, so the tool carries it:
+`qedrift package @local` installs it among Typst's local packages
+(`~/.local/share/typst/packages/local` on Linux, or under
+`TYPST_PACKAGE_PATH` when set), and documents import it as
+`@local/qedrift:0.2.0`. Run it again after upgrading the tool. `qedrift package
+DIR` copies it to `DIR/qedrift/0.2.0` instead, for example to upload to a
+typst.app project, which cannot see local packages.
 
 ## How a link is made
 
@@ -83,7 +84,7 @@ fingerprint itself.
 ## Use in a document
 
 ```typst
-#import "/packages/qedrift/lib.typ" as qedrift
+#import "@local/qedrift:0.2.0" as qedrift
 #show: qedrift.setup.with(
   json("qedrift.json"),
   marks: true,          // false for submission
