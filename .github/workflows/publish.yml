@@ -26,6 +26,11 @@ jobs:
             echo "tag $GITHUB_REF_NAME does not match version $version in cli/pyproject.toml"
             exit 1
           }
+          typst_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' ../typst.toml)
+          test "$typst_version" = "$version" || {
+            echo "typst.toml has version $typst_version, cli/pyproject.toml $version"
+            exit 1
+          }
       - name: Build
         working-directory: cli
         run: uv build --out-dir ../dist

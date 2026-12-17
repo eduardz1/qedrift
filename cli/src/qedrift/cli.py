@@ -11,6 +11,7 @@ fingerprint. Editing either side invalidates the review until it is redone.
   check   build the proofs, refresh the certificate, report (exit 1 on problems)
   review  show pairs whose review is missing or stale and record a review
   status  report from the certificate and the document only (no prover)
+  package install the matching Typst package (for example as @local)
 """
 from __future__ import annotations
 
@@ -739,6 +740,51 @@ def command_review(config: Config, arguments) -> int:
     return 0 if report(certificate, elements, orphans, notes, display) else 1
 
 
+# The Typst package, bundled at the same version as the tool (symbolic links
+# to the repository root in a source tree, copies in a wheel).
+TYPST_PACKAGE = resources.files("qedrift") / "typst"
+
+
+def typst_package_path() -> Path:
+    """Where Typst looks for package namespaces such as `local`.
+
+    TYPST_PACKAGE_PATH (as for `typst --package-path`), else Typst's
+    platform data directory.
+    """
+    if custom := os.environ.get("TYPST_PACKAGE_PATH"):
+        return Path(custom)
+    if sys.platform == "win32":
+        data = Path(os.environ["APPDATA"])
+    elif sys.platform == "darwin":
+        data = Path.home() / "Library" / "Application Support"
+    else:
+        data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return data / "typst" / "packages"
+
+
+def command_package(arguments) -> int:
+    target = arguments.target
+    namespace = target[1:] if target.startswith("@") else None
+    if namespace not in (None, "local"):
+        raise SystemExit(f"{target}: use @local or a directory")
+    root = typst_package_path() / namespace if namespace else Path(target)
+    manifest = tomllib.loads((TYPST_PACKAGE / "typst.toml").read_text())["package"]
+    name, version = manifest["name"], manifest["version"]
+    destination = root / name / version
+    if destination.exists():
+        if not (destination / "typst.toml").is_file():
+            raise SystemExit(f"{destination} exists and is not a Typst package; not replacing it")
+        shutil.rmtree(destination)
+    destination.mkdir(parents=True)
+    for item in TYPST_PACKAGE.iterdir():
+        if item.is_file():
+            (destination / item.name).write_bytes(item.read_bytes())
+    print(f"installed {name} {version} in {destination}")
+    if namespace:
+        print(f'import it with: #import "@{namespace}/{name}:{version}" as {name}')
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="qedrift", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-c", "--config", type=Path, default=Path("qedrift.toml"))
@@ -755,7 +801,11 @@ def main(argv=None) -> int:
     review.add_argument("--yes", action="store_true", help="accept without prompting")
     review.add_argument("--by", help="reviewer name (default: git user.name)")
     commands.add_parser("status", help="report without running the prover")
+    package = commands.add_parser("package", help="install the Typst package of this version")
+    package.add_argument("target", help="@local (Typst's local packages) or a directory")
     arguments = parser.parse_args(argv)
+    if arguments.command == "package":
+        return command_package(arguments)
     config = Config.load(arguments.config)
     handler = {"check": command_check, "review": command_review, "status": command_status}
     return handler[arguments.command](config, arguments)
