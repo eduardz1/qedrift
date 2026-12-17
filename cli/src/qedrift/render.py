@@ -1,7 +1,7 @@
 """Display equations as one-line text, from Typst's MathML (HTML export).
 
 The Typst package tags labelled display equations with
-`<div data-proofmark="label">` when compiled with `--input proofmark-render`
+`<div data-qedrift="label">` when compiled with `--input qedrift-render`
 for HTML. Each tagged <math> element is written linearly: fractions as
 `a / b`, scripts as `x_i` and `x^T`, accents as combining marks, aligned
 equations one row per line. The result is shown to reviewers only; it is
@@ -36,7 +36,7 @@ class Node:
 
 
 class _Tagged(HTMLParser):
-    """Collect the <math> trees inside <div data-proofmark=...>."""
+    """Collect the <math> trees inside <div data-qedrift=...>."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -46,8 +46,8 @@ class _Tagged(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "div" and "data-proofmark" in attrs:
-            self.label, self.stack = attrs["data-proofmark"], []
+        if tag == "div" and "data-qedrift" in attrs:
+            self.label, self.stack = attrs["data-qedrift"], []
             return
         if self.label is None:
             return

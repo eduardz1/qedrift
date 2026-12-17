@@ -1,7 +1,7 @@
-// proofmark: margin marks linking displayed formulas and statements to
+// qedrift: margin marks linking displayed formulas and statements to
 // machine-checked counterparts.
 //
-// The document never runs a prover. The `proofmark` command-line tool checks
+// The document never runs a prover. The `qedrift` command-line tool checks
 // the formal side and writes a certificate (JSON). This package reads that
 // certificate, recomputes a fingerprint of each labelled formula as it is
 // typeset now, and draws one mark per linked element:
@@ -16,7 +16,7 @@
 // committed certificate. Editing a linked formula turns its mark to "review"
 // immediately, because the fingerprint is computed by Typst itself.
 
-#let _probe-label = <proofmark-probes>
+#let _probe-label = <qedrift-probes>
 
 // --- Fingerprints ----------------------------------------------------------
 
@@ -255,10 +255,10 @@
 
 // --- Setup -----------------------------------------------------------------
 
-/// Enable proofmark for a document.
+/// Enable qedrift for a document.
 ///
-/// - certificate: the dictionary written by the `proofmark` tool, typically
-///   `json("proofmark.json")`; `none` disables marks.
+/// - certificate: the dictionary written by the `qedrift` tool, typically
+///   `json("qedrift.json")`; `none` disables marks.
 /// - marks: draw marks in the margin (turn off for submission).
 /// - kinds: figure kinds that can be linked (`auto`: all but image, table, raw).
 /// - side, gutter, size: placement of the marks.
@@ -267,7 +267,7 @@
 /// - summary: append `summary(certificate)` at the end of the document.
 ///
 /// Note: marks are drawn in the page foreground, which this replaces.
-#let _render = "proofmark-render" in sys.inputs
+#let _render = "qedrift-render" in sys.inputs
 
 #let setup(
   certificate,
@@ -281,13 +281,13 @@
   body,
 ) = {
   set page(foreground: _layer(certificate, kinds, side, gutter, size, link)) if marks
-  // For the command-line tool only (`--input proofmark-render`, HTML export):
+  // For the command-line tool only (`--input qedrift-render`, HTML export):
   // tag labelled display equations so that their MathML can be found.
   // Never active in a normal compile.
   if _render {
     show math.equation.where(block: true): it => {
       if it.has("label") {
-        html.elem("div", attrs: ("data-proofmark": str(it.label)), it)
+        html.elem("div", attrs: ("data-qedrift": str(it.label)), it)
       } else { it }
     }
     body

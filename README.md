@@ -1,13 +1,13 @@
-# Proofmark
+# QEDrift
 
-[![GitLab CI](https://gitlab.inria.fr/eocchipi/proofmark/badges/main/pipeline.svg)](https://gitlab.inria.fr/eocchipi/proofmark/-/pipelines)
+[![GitLab CI](https://gitlab.inria.fr/eocchipi/qedrift/badges/main/pipeline.svg)](https://gitlab.inria.fr/eocchipi/qedrift/-/pipelines)
 
-[Source](https://gitlab.inria.fr/eocchipi/proofmark) · [Issues](https://gitlab.inria.fr/eocchipi/proofmark/-/issues) · [GitHub mirror](https://github.com/eduardz1/proofmark)
+[Source](https://gitlab.inria.fr/eocchipi/qedrift) · [Issues](https://gitlab.inria.fr/eocchipi/qedrift/-/issues) · [GitHub mirror](https://github.com/eduardz1/qedrift)
 
-Proofmark links labelled equations, theorems and algorithms in a Typst
+QEDrift links labelled equations, theorems and algorithms in a Typst
 manuscript to Rocq declarations. Rocq checks the proof. A human checks
 whether the formal statement expresses the claim in the manuscript.
-Proofmark tracks when that review needs to be repeated.
+QEDrift tracks when that review needs to be repeated.
 
 | Mark | Meaning |
 |---|---|
@@ -21,20 +21,20 @@ With Guix, run the small [worked example](cli/tests/fixture) from this
 repository. The example includes one intentionally unlinked display.
 
 ```sh
-git clone https://gitlab.inria.fr/eocchipi/proofmark.git
-cd proofmark
+git clone https://gitlab.inria.fr/eocchipi/qedrift.git
+cd qedrift
 guix shell -m manifest.scm
 export PYTHONPATH="$PWD/cli/src"
 cd cli/tests/fixture
-python3 -m proofmark check --allow-pending
+python3 -m qedrift check --allow-pending
 typst compile --root ../../.. main.typ example.pdf
-python3 -m proofmark review
+python3 -m qedrift review
 ```
 
 The example starts with four pending links. Compare the displays with the
 Rocq statements before accepting any. After review, try changing a plus
 sign in the display and recompiling the PDF. An amber mark will appear
-without running Rocq. Use `proofmark check --frozen` in CI to check both
+without running Rocq. Use `qedrift check --frozen` in CI to check both
 sides against the committed certificate.
 
 ## Install from source
@@ -43,13 +43,13 @@ Use a Git submodule inside the document root to pin the Typst code and
 CLI together. Run these commands from your document repository.
 
 ```sh
-git submodule add https://gitlab.inria.fr/eocchipi/proofmark.git packages/proofmark
-uv tool install ./packages/proofmark/cli
+git submodule add https://gitlab.inria.fr/eocchipi/qedrift.git packages/qedrift
+uv tool install ./packages/qedrift/cli
 ```
 
 Commit the submodule pointer and .gitmodules. Other contributors can
 run `git submodule update --init`. To run directly from the pinned
-source, use `uv run --project packages/proofmark/cli proofmark --help`.
+source, use `uv run --project packages/qedrift/cli qedrift --help`.
 The CLI needs Python 3.11+, Typst and Rocq. Tests use Typst 0.15 and
 Rocq 9.2. No Typst Universe or PyPI publication is required.
 
@@ -87,13 +87,13 @@ side.
   and fully qualified names. It also covers every definition and inductive
   type in the development that the statement refers to, found by walking
   kernel terms, transitively. Proof changes do not affect it.
-- **Review**: `proofmark review` shows the display source and the formal
+- **Review**: `qedrift review` shows the display source and the formal
   statement side by side (with diffs since the previous review) and records
   both fingerprints. A change on either side invalidates the review.
 - **Orphans**: a paper-module declaration with no matching label fails the check,
   so deleting or renaming a display requires changing the formal side too.
 
-The tool writes everything to a certificate (`proofmark.json`) that you commit.
+The tool writes everything to a certificate (`qedrift.json`) that you commit.
 The document reads it and needs no prover: on typst.app, editing a linked
 formula turns its mark amber immediately, because Typst computes the formula
 fingerprint itself.
@@ -101,9 +101,9 @@ fingerprint itself.
 ## Use in a document
 
 ```typst
-#import "/packages/proofmark/lib.typ" as proofmark
-#show: proofmark.setup.with(
-  json("proofmark.json"),
+#import "/packages/qedrift/lib.typ" as qedrift
+#show: qedrift.setup.with(
+  json("qedrift.json"),
   marks: true,          // false for submission
   summary: true,        // append a table of formal statements
   link: "https://gitlab.example.org/me/paper/-/blob/main/",  // optional
@@ -116,23 +116,23 @@ not change the layout. `kinds` restricts which figure kinds can be linked;
 
 ## The tool
 
-The `proofmark` command is a Python package in [cli](cli) (Python 3.11 or
+The `qedrift` command is a Python package in [cli](cli) (Python 3.11 or
 later; Pygments 2.18 or later for syntax highlighting, optional) and needs
 Typst and the prover on the `PATH`. Run it
 with uv, or install it:
 
 ```sh
-uv run --project path/to/proofmark/cli proofmark check
-uv tool install path/to/proofmark/cli        # then simply: proofmark check
-PYTHONPATH=path/to/proofmark/cli/src python3 -m proofmark check   # without uv
+uv run --project path/to/qedrift/cli qedrift check
+uv tool install path/to/qedrift/cli        # then simply: qedrift check
+PYTHONPATH=path/to/qedrift/cli/src python3 -m qedrift check   # without uv
 ```
 
-Configure it with a `proofmark.toml` next to the document:
+Configure it with a `qedrift.toml` next to the document:
 
 ```toml
 document = "main.typ"
 root = "."
-certificate = "proofmark.json"
+certificate = "qedrift.json"
 
 [rocq]
 directory = "rocq"
@@ -144,12 +144,12 @@ prelude = ["From Stdlib Require Import Reals.", "Open Scope R_scope."]
 ```
 
 ```sh
-proofmark check            # build, refresh the certificate, report; exit 1 on problems
-proofmark check --allow-pending  # allow outstanding human reviews only
-proofmark check --frozen   # in CI: also fail if the committed certificate is stale
-proofmark review           # review pending links interactively
-proofmark review LABEL...  # review given links again
-proofmark status           # report without the prover
+qedrift check            # build, refresh the certificate, report; exit 1 on problems
+qedrift check --allow-pending  # allow outstanding human reviews only
+qedrift check --frozen   # in CI: also fail if the committed certificate is stale
+qedrift review           # review pending links interactively
+qedrift review LABEL...  # review given links again
+qedrift status           # report without the prover
 ```
 
 `review` shows each pair framed, with the Typst source numbered from its file
@@ -161,7 +161,7 @@ Under the source of a display equation, `review` also shows it as one line of
 text (`‖Ŝ − S‖_F / ‖S‖_F ≤ b / (‖Ŝ‖_F − b)`), read from the MathML of Typst's
 HTML export, which runs alongside the check. For this `setup` tags labelled
 display equations, only when the tool compiles with `--input
-proofmark-render`; documents are otherwise unaffected. The text follows the
+qedrift-render`; documents are otherwise unaffected. The text follows the
 MathML structure and the Unicode character database, with no symbol tables of
 its own. Figures (theorems, algorithms) are shown as source only, since HTML
 export may drop their layout. HTML export is experimental in Typst: if it
@@ -176,8 +176,8 @@ records each accepted definition, and later reviews show a definition again
 only if it changes, with a diff. Definitions that are linked to labels
 themselves are only named: their own review covers them.
 
-`check` compiles a copy of the development under `.proofmark/` (only changed
-modules) and loads [describe.v](cli/src/proofmark/describe.v), an Ltac2 script that walks
+`check` compiles a copy of the development under `.qedrift/` (only changed
+modules) and loads [describe.v](cli/src/qedrift/describe.v), an Ltac2 script that walks
 kernel terms: it reports each declaration's kind, type, body (when
 transparent, by a single delta step) and the global references they contain,
 in a small line protocol. Only `Print Assumptions` output is read as text, and

@@ -78,7 +78,7 @@ class Display:
 
     def formula(self, text: str) -> str:
         """Rendered equation text: bold letters bold on a terminal."""
-        from proofmark.render import BOLD, END
+        from qedrift.render import BOLD, END
         if self.color:
             text = text.replace(BOLD, "\x1b[1m").replace(END, "\x1b[22m")
         else:

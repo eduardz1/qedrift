@@ -1,15 +1,15 @@
 // Marks stay in the margin for other page setups and on the right side.
-#import "/lib.typ" as proofmark
+#import "/lib.typ" as qedrift
 #set math.equation(numbering: "(1)")
 #let formula = $a = b$
 #let certificate = (entries: (
   "eq-1": (declarations: (), statement: "s", proved: true,
-           reviewed: (formula: proofmark.fingerprint(formula), statement: "s")),
+           reviewed: (formula: qedrift.fingerprint(formula), statement: "s")),
   "eq-2": (declarations: (), statement: "s", proved: true),
   "eq-3": (declarations: (), statement: "s", proved: false),
   "eq-4": (declarations: (), statement: "s", proved: true),
 ))
-#show: proofmark.setup.with(certificate, side: "right", size: 1em)
+#show: qedrift.setup.with(certificate, side: "right", size: 1em)
 
 #set page(width: 10cm, height: 4cm, margin: auto)
 Automatic margins.

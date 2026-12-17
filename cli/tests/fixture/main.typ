@@ -1,6 +1,6 @@
-#import "../../../lib.typ" as proofmark
+#import "../../../lib.typ" as qedrift
 #set math.equation(numbering: "(1)")
-#show: proofmark.setup.with(json("proofmark.json"), summary: true)
+#show: qedrift.setup.with(json("qedrift.json"), summary: true)
 
 $
   "double"(n) := n + n

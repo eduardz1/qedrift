@@ -1,6 +1,6 @@
-(* proofmark: structured description of Rocq declarations.
+(* qedrift: structured description of Rocq declarations.
 
-   The proofmark tool loads this file ahead of generated commands:
+   The qedrift tool loads this file ahead of generated commands:
 
      Ltac2 Eval pm_describe [@Lib; @Module; @name].
      Fail Ltac2 Eval pm_body [@Lib; @Module; @name].

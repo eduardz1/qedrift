@@ -1,5 +1,5 @@
 // The status table is shared with the command-line tool's tests
-// (cli/tests/test_proofmark.py), so that both implementations agree.
+// (cli/tests/test_qedrift.py), so that both implementations agree.
 #import "/lib.typ": status
 
 #for c in json("cases.json") {

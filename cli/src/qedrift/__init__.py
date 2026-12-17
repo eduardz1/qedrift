@@ -2,6 +2,6 @@
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("proofmark")
+    __version__ = version("qedrift")
 except PackageNotFoundError:  # run from a source tree without installation
     __version__ = "0+unknown"

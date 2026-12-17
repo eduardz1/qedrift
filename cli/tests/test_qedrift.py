@@ -1,4 +1,4 @@
-"""Tests for the proofmark tool and its agreement with the Typst package.
+"""Tests for the qedrift tool and its agreement with the Typst package.
 
 Run from the cli directory, with Typst and Rocq on the PATH for the end-to-end
 tests (they are skipped otherwise):
@@ -17,8 +17,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import proofmark.cli as proofmark
-from proofmark import display, render
+import qedrift.cli as qedrift
+from qedrift import display, render
 
 # The Typst package: the fixture document imports its lib.typ.
 PACKAGE = Path(__file__).resolve().parents[2]
@@ -28,18 +28,18 @@ class Pure(unittest.TestCase):
     """Parsing and status logic; no external tools."""
 
     def test_label_identifier(self):
-        self.assertEqual(proofmark.label_identifier("alg:assembly-accuracy"), "alg_assembly_accuracy")
-        self.assertEqual(proofmark.label_identifier("eq.one-2"), "eq_one_2")
+        self.assertEqual(qedrift.label_identifier("alg:assembly-accuracy"), "alg_assembly_accuracy")
+        self.assertEqual(qedrift.label_identifier("eq.one-2"), "eq_one_2")
 
     def test_status(self):
         # The same table as the Typst package's tests/status, so both agree.
         for case in json.loads((PACKAGE / "tests" / "status" / "cases.json").read_text()):
-            self.assertEqual(list(proofmark.status(case["entry"], case["live"])), case["status"], case["case"])
+            self.assertEqual(list(qedrift.status(case["entry"], case["live"])), case["status"], case["case"])
 
     def test_glob_declarations(self):
         source = b"Definition a := 0.\n\nLemma b : True.\nProof. exact I. Qed.\n"
         glob = "DIGEST x\nFLib.M\ndef 11:11 <> a\nbinder 30:30 <> n:1\nprf 26:26 <> b\nR5:5 Lib <> x def\n"
-        self.assertEqual(proofmark.glob_declarations(glob, source),
+        self.assertEqual(qedrift.glob_declarations(glob, source),
                          [("Definition", "a", 1), ("Theorem", "b", 3)])
 
     def test_parse_protocol(self):
@@ -51,14 +51,14 @@ class Pure(unittest.TestCase):
             "@@section assumptions", "@@assumptions L.M.d", "- : Ltac2.Init.unit = ()",
             "Axioms:", "L.M.ax : False", "@@/text",
         ])
-        sections = proofmark.parse_protocol(output)
+        sections = qedrift.parse_protocol(output)
         record = sections["fingerprint"]["L.M.d"]
         self.assertEqual(record["kind"], "constant")
         self.assertEqual(record["deps"], ["L.M.t"])
         self.assertEqual(record["texts"], ["nat ->\n  nat"])
         self.assertEqual(record["body"], {"deps": ["L.M.e"], "texts": ["fun n => e n"]})
         assumptions = "\n".join(sections["assumptions"]["L.M.d"]["texts"])
-        self.assertEqual(proofmark.parse_assumptions(assumptions), ["L.M.ax"])
+        self.assertEqual(qedrift.parse_assumptions(assumptions), ["L.M.ax"])
 
     def test_inductive_readable_text(self):
         output = "\n".join([
@@ -67,16 +67,16 @@ class Pure(unittest.TestCase):
             "@@constructor L.M.leaf", "@@text", "nat ->", "t", "@@/text",
             "@@constructor L.M.node", "@@text", "t -> t -> t", "@@/text", "@@end",
         ])
-        record = proofmark.parse_protocol(output)[""]["L.M.t"]
+        record = qedrift.parse_protocol(output)[""]["L.M.t"]
         self.assertEqual(record["texts"], ["Set", "nat ->\nt", "t -> t -> t"])  # fingerprint unchanged
-        self.assertEqual(proofmark.readable_text(record),
+        self.assertEqual(qedrift.readable_text(record),
                          "t : Set\n| leaf : nat ->\n         t\n| node : t -> t -> t")
 
     def test_parse_assumptions(self):
-        self.assertEqual(proofmark.parse_assumptions("Closed under the global context"), [])
-        self.assertEqual(proofmark.parse_assumptions("Axioms:\nA.b : forall x,\n  P x\nC.d : Q"), ["A.b", "C.d"])
+        self.assertEqual(qedrift.parse_assumptions("Closed under the global context"), [])
+        self.assertEqual(qedrift.parse_assumptions("Axioms:\nA.b : forall x,\n  P x\nC.d : Q"), ["A.b", "C.d"])
         with self.assertRaises(SystemExit):
-            proofmark.parse_assumptions("Something unexpected")
+            qedrift.parse_assumptions("Something unexpected")
 
 
 class Render(unittest.TestCase):
@@ -84,7 +84,7 @@ class Render(unittest.TestCase):
 
     @staticmethod
     def text(mathml):
-        out = render.from_html(f'<div data-proofmark="x"><math display="block">{mathml}</math></div>')["x"]
+        out = render.from_html(f'<div data-qedrift="x"><math display="block">{mathml}</math></div>')["x"]
         return out.replace(render.BOLD, "*").replace(render.END, "*")
 
     def test_paper_equations(self):
@@ -92,7 +92,7 @@ class Render(unittest.TestCase):
         cases = json.loads((PACKAGE / "cli" / "tests" / "render" / "cases.json").read_text(encoding="utf-8"))
         for label, case in cases["cases"].items():
             with self.subTest(label):
-                got = render.from_html(f'<div data-proofmark="x">{case["mathml"]}</div>')["x"]
+                got = render.from_html(f'<div data-qedrift="x">{case["mathml"]}</div>')["x"]
                 self.assertEqual(got.replace(render.BOLD, "*").replace(render.END, "*"), case["text"])
 
     def test_letters(self):
@@ -170,13 +170,13 @@ class EndToEnd(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory()
         cls.baseline = Path(cls.temporary.name) / "baseline"
         shutil.copytree(PACKAGE, cls.baseline, ignore=shutil.ignore_patterns(
-            "proofmark.json", ".proofmark", "__pycache__", ".venv", ".git", "tytanic", "tytanic.tar.xz", "dist"))
+            "qedrift.json", ".qedrift", "__pycache__", ".venv", ".git", "tytanic", "tytanic.tar.xz", "dist"))
         directory = cls.baseline / "cli" / "tests" / "fixture"
         code, _ = run(directory, "check")
         assert code == 1, "unreviewed links must fail the check"
         code, output = run(directory, "review", "--yes", "--by", "test")
         assert code == 0, output
-        definitions = json.loads((directory / "proofmark.json").read_text())["definitions"]
+        definitions = json.loads((directory / "qedrift.json").read_text())["definitions"]
         assert set(definitions) == {"Fixture.Lib.double", "Fixture.Lib.even", "Fixture.Lib.area",
                                     "Fixture.Lib.shape"}, definitions
         assert all("accepted" in d for d in definitions.values()), definitions
@@ -198,12 +198,12 @@ class EndToEnd(unittest.TestCase):
 
     def states(self):
         """Status of every linked label, after checking that the document agrees."""
-        config = proofmark.Config.load(self.fixture / "proofmark.toml")
-        certificate = proofmark.read_certificate(config)
-        elements = proofmark.typst_elements(config)
+        config = qedrift.Config.load(self.fixture / "qedrift.toml")
+        certificate = qedrift.read_certificate(config)
+        elements = qedrift.typst_elements(config)
         result = {}
         for label, element in elements.items():
-            state, detail = proofmark.status(certificate["entries"].get(label), element["fingerprint"])
+            state, detail = qedrift.status(certificate["entries"].get(label), element["fingerprint"])
             self.assertEqual(element["status"], state, f"document disagrees on {label}")
             if state is not None:
                 result[label] = (state, detail)
@@ -246,7 +246,7 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(states[label], ("review", "formal statement changed"), label)
         self.assertEqual(states["area-theorem"][0], "verified")
         # The changed definition is shown, with a diff, until a review accepts it.
-        certificate = json.loads((self.fixture / "proofmark.json").read_text())
+        certificate = json.loads((self.fixture / "qedrift.json").read_text())
         double = certificate["definitions"]["Fixture.Lib.double"]
         self.assertNotEqual(double["accepted"]["fingerprint"], double["fingerprint"])
         self.assertEqual(certificate["entries"]["double-even"]["uses"][:2], ["Fixture.Lib.even", "Fixture.Lib.double"])
@@ -316,15 +316,15 @@ class EndToEnd(unittest.TestCase):
 
     def fake_upgrade(self):
         """Pretend the review was made with another Typst version."""
-        path = self.fixture / "proofmark.json"
+        path = self.fixture / "qedrift.json"
         certificate = json.loads(path.read_text())
         reviewed = certificate["entries"]["double-def"]["reviewed"]
         reviewed.update(typst="0.0.0")
         path.write_text(json.dumps(certificate))
 
     def test_rendered_equations(self):
-        config = proofmark.Config.load(self.fixture / "proofmark.toml")
-        rendered, error = proofmark.typst_rendered(config)
+        config = qedrift.Config.load(self.fixture / "qedrift.toml")
+        rendered, error = qedrift.typst_rendered(config)
         self.assertIsNone(error)
         self.assertEqual(rendered["double-def"], "double(n) ≔ n + n")
         self.assertEqual(rendered["relation-ok"], "double(n) = 2n")
@@ -346,7 +346,7 @@ def run(directory, *arguments):
     output = io.StringIO()
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
         try:
-            code = proofmark.main(["-c", str(directory / "proofmark.toml"), *arguments])
+            code = qedrift.main(["-c", str(directory / "qedrift.toml"), *arguments])
         except SystemExit as exit:
             code = exit.code if isinstance(exit.code, int) else 1
             print(exit.code)

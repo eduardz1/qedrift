@@ -32,12 +32,12 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-from proofmark import __version__
-from proofmark import render
-from proofmark.display import Display
+from qedrift import __version__
+from qedrift import render
+from qedrift.display import Display
 
 FORMAT_VERSION = 1
-PROBES = "query(<proofmark-probes>).map(m => m.value)"
+PROBES = "query(<qedrift-probes>).map(m => m.value)"
 
 
 # --- Configuration -----------------------------------------------------------
@@ -60,7 +60,7 @@ class Config:
             raise SystemExit(f"{path}: configure exactly one prover section, such as [rocq]")
         prover = dict(data[provers[0]], backend=provers[0])
         return cls(base, resolve("document", "main.typ"), resolve("root", "."),
-                   resolve("certificate", "proofmark.json"), prover)
+                   resolve("certificate", "qedrift.json"), prover)
 
 
 def label_identifier(label: str) -> str:
@@ -73,7 +73,7 @@ def label_identifier(label: str) -> str:
 def typst_elements(config: Config) -> dict[str, dict]:
     """Labelled linkable elements with their current fingerprints."""
     if not config.certificate.exists():
-        write_certificate(config, {"proofmark": FORMAT_VERSION, "entries": {}})
+        write_certificate(config, {"qedrift": FORMAT_VERSION, "entries": {}})
     result = subprocess.run(
         ["typst", "eval", "--root", str(config.root), "--in", str(config.document),
          PROBES, "--format", "json"],
@@ -82,8 +82,8 @@ def typst_elements(config: Config) -> dict[str, dict]:
         raise SystemExit(f"typst failed:\n{result.stderr}")
     records = json.loads(result.stdout)
     if not records:
-        raise SystemExit(f"{config.document}: no proofmark record; apply "
-                         "`#show: proofmark.setup.with(json(...))` in the document")
+        raise SystemExit(f"{config.document}: no qedrift record; apply "
+                         "`#show: qedrift.setup.with(json(...))` in the document")
     elements = {}
     for record in records[-1]:
         elements.setdefault(record["label"], record)
@@ -92,11 +92,11 @@ def typst_elements(config: Config) -> dict[str, dict]:
 
 def typst_rendered(config: Config) -> tuple[dict[str, str], str | None]:
     """Linked display equations as text, from Typst's MathML; (texts, error)."""
-    output = config.base / ".proofmark" / "render.html"
+    output = config.base / ".qedrift" / "render.html"
     output.parent.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
         ["typst", "compile", "--root", str(config.root), "--features", "html", "--format", "html",
-         "--input", "proofmark-render=1", str(config.document), str(output)],
+         "--input", "qedrift-render=1", str(config.document), str(output)],
         capture_output=True, text=True)
     if result.returncode != 0:
         errors = [line for line in result.stderr.splitlines() if line.startswith("error")]
@@ -145,7 +145,7 @@ KINDS = {"def": "Definition", "prf": "Theorem", "ind": "Inductive", "rec": "Reco
 KIND_NAMES = {"constant": "Definition", "inductive": "Inductive", "variable": "Variable"}
 # Declarations that can be used by a statement but not linked to a label.
 USED_KINDS = {**KINDS, "proj": "Projection"}
-DESCRIBE = resources.files("proofmark") / "describe.v"
+DESCRIBE = resources.files("qedrift") / "describe.v"
 FINGERPRINT_FLAGS = "Set Printing All. Set Printing Fully Qualified."
 READABLE_FLAGS = "Unset Printing All. Unset Printing Fully Qualified."
 
@@ -244,7 +244,7 @@ class Rocq:
         self.command = options.get("command", "rocq")
         allowed = options.get("allowed-axioms")
         self.allowed = set((config.base / allowed).read_text().split()) if allowed else set()
-        self.build_dir = config.base / ".proofmark" / "rocq"
+        self.build_dir = config.base / ".qedrift" / "rocq"
         # Vernacular run before queries: imports and scopes for readable statements.
         self.prelude = options.get("prelude", [])
         # Rocq processes run at once; Print Assumptions dominates and is split across them.
@@ -263,11 +263,11 @@ class Rocq:
             raise SystemExit(f"`{self.command}` not found: run inside the prover environment")
         self.build_dir.mkdir(parents=True, exist_ok=True)
         sources = sorted(p.relative_to(self.source) for p in self.source.rglob("*.v")
-                         if ".proofmark" not in p.parts)
+                         if ".qedrift" not in p.parts)
         for stale in self.build_dir.rglob("*.v"):
-            if stale.relative_to(self.build_dir) not in sources and not stale.name.startswith("ProofmarkQuery"):
+            if stale.relative_to(self.build_dir) not in sources and not stale.name.startswith("QEDriftQuery"):
                 stale.unlink()
-        for leftover in [*self.build_dir.glob("ProofmarkQuery*"), *self.build_dir.glob(".ProofmarkQuery*")]:
+        for leftover in [*self.build_dir.glob("QEDriftQuery*"), *self.build_dir.glob(".QEDriftQuery*")]:
             leftover.unlink()
         for relative in sources:
             target = self.build_dir / relative
@@ -321,7 +321,7 @@ class Rocq:
     def locations(self) -> dict[str, tuple[str, str]]:
         """Kind and source of every declaration of the development, by full name."""
         modules = [str(g.relative_to(self.build_dir).with_suffix("")).replace(os.sep, ".")
-                   for g in self.build_dir.rglob("*.glob") if not g.name.startswith("ProofmarkQuery")]
+                   for g in self.build_dir.rglob("*.glob") if not g.name.startswith("QEDriftQuery")]
         return {d["name"]: (d["kind"], d["source"]) for d in self.declarations(modules, USED_KINDS)}
 
     def declarations(self, modules: list[str] | None = None, kinds: dict[str, str] | None = None) -> list[dict]:
@@ -345,7 +345,7 @@ class Rocq:
         header = [*self.prelude, f"From {self.logical} Require Import {' '.join(self.modules)}.",
                   DESCRIBE.read_text()]
         with self._lock:
-            stem = f"ProofmarkQuery{next(self._queries)}"
+            stem = f"QEDriftQuery{next(self._queries)}"
         query = self.build_dir / (stem + ".v")
         query.write_text("\n".join(header + commands) + "\n")
         try:
@@ -421,7 +421,7 @@ class Rocq:
 
 def read_certificate(config: Config) -> dict:
     if not config.certificate.exists():
-        return {"proofmark": FORMAT_VERSION, "entries": {}}
+        return {"qedrift": FORMAT_VERSION, "entries": {}}
     return json.loads(config.certificate.read_text())
 
 
@@ -540,7 +540,7 @@ def collect(config: Config) -> tuple[dict, dict, list[str], list[str]]:
         if accepted:
             definition["accepted"] = accepted
         definitions[name] = definition
-    certificate = {"proofmark": FORMAT_VERSION, "prover": backend.version(), "typst": version,
+    certificate = {"qedrift": FORMAT_VERSION, "prover": backend.version(), "typst": version,
                    "entries": entries, "definitions": definitions}
     return certificate, elements, orphans, notes
 
@@ -577,7 +577,7 @@ def command_check(config: Config, arguments) -> int:
     current = config.certificate.read_text() if config.certificate.exists() else ""
     if arguments.frozen:
         if rendered != current:
-            print(f"{config.certificate.name} is out of date: run `proofmark check`")
+            print(f"{config.certificate.name} is out of date: run `qedrift check`")
             return 1
     elif rendered != current:
         config.certificate.write_text(rendered)
@@ -740,8 +740,8 @@ def command_review(config: Config, arguments) -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="proofmark", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("-c", "--config", type=Path, default=Path("proofmark.toml"))
+    parser = argparse.ArgumentParser(prog="qedrift", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("-c", "--config", type=Path, default=Path("qedrift.toml"))
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--color", choices=["auto", "always", "never"], default="auto",
                         help="color and syntax highlighting (default: when writing to a terminal)")

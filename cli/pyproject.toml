@@ -1,5 +1,5 @@
 [project]
-name = "proofmark"
+name = "qedrift"
 version = "0.1.0"
 description = "Keep the labelled formulas of a Typst document in step with their Rocq proofs"
 authors = [{ name = "Eduard Occhipinti" }]
@@ -20,11 +20,13 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://gitlab.inria.fr/eocchipi/proofmark"
-Issues = "https://gitlab.inria.fr/eocchipi/proofmark/-/issues"
+Documentation = "https://gitlab.inria.fr/eocchipi/qedrift#readme"
+Repository = "https://gitlab.inria.fr/eocchipi/qedrift"
+"GitHub mirror" = "https://github.com/eduardz1/qedrift"
+Issues = "https://gitlab.inria.fr/eocchipi/qedrift/-/issues"
 
 [project.scripts]
-proofmark = "proofmark.cli:main"
+qedrift = "qedrift.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]

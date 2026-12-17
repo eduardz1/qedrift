@@ -1,6 +1,6 @@
 document = "main.typ"
 root = "../../.."
-certificate = "proofmark.json"
+certificate = "qedrift.json"
 
 [rocq]
 directory = "rocq"

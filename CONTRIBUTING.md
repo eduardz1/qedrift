@@ -1,6 +1,6 @@
-# Contributing to Proofmark
+# Contributing to QEDrift
 
-Use [GitLab issues](https://gitlab.inria.fr/eocchipi/proofmark/-/issues)
+Use [GitLab issues](https://gitlab.inria.fr/eocchipi/qedrift/-/issues)
 for questions, bug reports and proposals. Include a small public example
 and the versions of Typst, Rocq and Python. Remove any unpublished material.
 Submit merge requests against main on GitLab. GitHub is a read-only mirror.
