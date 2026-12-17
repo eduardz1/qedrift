@@ -2,3 +2,6 @@ __pycache__/
 # Tytanic output
 tests/**/out/
 tests/**/diff/
+
+/cli/dist/
+/cli/tests/fixture/example.pdf

@@ -1,13 +1,57 @@
-# proofmark
+# Proofmark
 
-Margin marks for labelled equations, theorems and algorithms that have a
-machine-checked counterpart, and a tool that keeps the two in step.
+[![GitLab CI](https://gitlab.inria.fr/eocchipi/proofmark/badges/main/pipeline.svg)](https://gitlab.inria.fr/eocchipi/proofmark/-/pipelines)
+
+[Source](https://gitlab.inria.fr/eocchipi/proofmark) · [Issues](https://gitlab.inria.fr/eocchipi/proofmark/-/issues) · [GitHub mirror](https://github.com/eduardz1/proofmark)
+
+Proofmark links labelled equations, theorems and algorithms in a Typst
+manuscript to Rocq declarations. Rocq checks the proof. A human checks
+whether the formal statement expresses the claim in the manuscript.
+Proofmark tracks when that review needs to be repeated.
 
 | Mark | Meaning |
 |---|---|
 | filled green check | proved, reviewed, and neither the formula nor the formal statement changed since |
 | outlined amber check | proved, but the formula or the formal statement changed since the last review (or never reviewed) |
 | dashed grey ring | not proved: missing, admitted, or relying on an axiom outside the allowlist |
+
+## Try it
+
+With Guix, run the small [worked example](cli/tests/fixture) from this
+repository. The example includes one intentionally unlinked display.
+
+```sh
+git clone https://gitlab.inria.fr/eocchipi/proofmark.git
+cd proofmark
+guix shell -m manifest.scm
+export PYTHONPATH="$PWD/cli/src"
+cd cli/tests/fixture
+python3 -m proofmark check --allow-pending
+typst compile --root ../../.. main.typ example.pdf
+python3 -m proofmark review
+```
+
+The example starts with four pending links. Compare the displays with the
+Rocq statements before accepting any. After review, try changing a plus
+sign in the display and recompiling the PDF. An amber mark will appear
+without running Rocq. Use `proofmark check --frozen` in CI to check both
+sides against the committed certificate.
+
+## Install from source
+
+Use a Git submodule inside the document root to pin the Typst code and
+CLI together. Run these commands from your document repository.
+
+```sh
+git submodule add https://gitlab.inria.fr/eocchipi/proofmark.git packages/proofmark
+uv tool install ./packages/proofmark/cli
+```
+
+Commit the submodule pointer and .gitmodules. Other contributors can
+run `git submodule update --init`. To run directly from the pinned
+source, use `uv run --project packages/proofmark/cli proofmark --help`.
+The CLI needs Python 3.11+, Typst and Rocq. Tests use Typst 0.15 and
+Rocq 9.2. No Typst Universe or PyPI publication is required.
 
 ## How a link is made
 
@@ -57,7 +101,7 @@ fingerprint itself.
 ## Use in a document
 
 ```typst
-#import "@preview/proofmark:0.1.0" as proofmark   // or a relative path
+#import "/packages/proofmark/lib.typ" as proofmark
 #show: proofmark.setup.with(
   json("proofmark.json"),
   marks: true,          // false for submission
@@ -87,7 +131,7 @@ Configure it with a `proofmark.toml` next to the document:
 
 ```toml
 document = "main.typ"
-root = "../.."
+root = "."
 certificate = "proofmark.json"
 
 [rocq]
@@ -198,7 +242,7 @@ the tool.
 ## Limits
 
 - A review is a human judgement that the statement means what the display
-  says. The tool only guarantees that the judgement is redone after a change.
+  says. The tool flags changes to tracked inputs. It cannot assess the meaning of surrounding prose or the quality of a review.
 - Definitions from outside the development (the standard library, Flocq) are
   identified by name and prover version, not by content.
 - The prover backend is Rocq; another prover needs a backend class that lists
@@ -207,3 +251,10 @@ the tool.
 - A Typst plugin cannot run a prover: plugins cannot use WASI, and the WebAssembly
   interpreter Typst uses does not appear to support the GC extension that OCaml
   compiles to. Checking therefore happens outside the document.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
+Copyright 2026 Eduard Occhipinti. The Typst package and CLI are free software
+under the [GNU General Public License](LICENSE), version 3 or any later
+version, without warranty.

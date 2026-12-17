@@ -1,0 +1,37 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_TAG'
+
+default:
+  tags: [hawen-slurm]
+  interruptible: true
+
+variables:
+  HAWEN_JOB_CLASS: light
+
+test-rocq:
+  script:
+    - cmp LICENSE cli/LICENSE
+    - |
+      guix shell -m manifest.scm -- sh -ec '
+        typst --version
+        rocq --version
+        python3 -c "import pygments"
+        export PYTHONPATH=cli/src
+        python3 -m unittest discover -s cli/tests -v
+      '
+
+test-typst:
+  variables:
+    TYTANIC_URL: "https://github.com/typst-community/tytanic/releases/download/v0.4.1/tytanic-x86_64-unknown-linux-musl.tar.xz"
+    TYTANIC_SHA256: "cf262206b2c89f4d74690b5c825d5ffce1f633eb2900948b50cc006dccebe32c"
+  script:
+    - |
+      guix shell curl nss-certs tar xz coreutils -- sh -ec '
+        curl --retry 3 -fsSL "$TYTANIC_URL" -o tytanic.tar.xz
+        echo "$TYTANIC_SHA256  tytanic.tar.xz" | sha256sum -c
+        mkdir -p tytanic
+        tar -xJf tytanic.tar.xz -C tytanic --strip-components=1
+        ./tytanic/tt run
+      '

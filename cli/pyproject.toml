@@ -2,6 +2,9 @@
 name = "proofmark"
 version = "0.1.0"
 description = "Keep the labelled formulas of a Typst document in step with their Rocq proofs"
+authors = [{ name = "Eduard Occhipinti" }]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"  # tomllib
 # Pygments 2.18 added the Typst lexer; the tool still runs without it, uncolored.
@@ -15,7 +18,10 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering :: Mathematics",
 ]
-# Before publishing: authors, license, project.urls.
+
+[project.urls]
+Repository = "https://gitlab.inria.fr/eocchipi/proofmark"
+Issues = "https://gitlab.inria.fr/eocchipi/proofmark/-/issues"
 
 [project.scripts]
 proofmark = "proofmark.cli:main"

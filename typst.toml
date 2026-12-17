@@ -1,6 +1,9 @@
 [package]
 name = "proofmark"
 version = "0.1.0"
+authors = ["Eduard Occhipinti"]
+license = "GPL-3.0-or-later"
+repository = "https://gitlab.inria.fr/eocchipi/proofmark"
 entrypoint = "lib.typ"
 description = "Margin marks linking labelled equations and theorems to machine-checked proofs."
 keywords = ["formal verification", "proof assistant", "rocq", "coq", "theorem", "blueprint"]
@@ -9,6 +12,4 @@ disciplines = ["mathematics", "computer-science"]
 # Tested with Typst 0.15.0 and 0.15.1.
 compiler = "0.15.0"
 # The command-line tool (Python) and the tests are not part of the package.
-exclude = ["cli", "tests"]
-# Before submitting to Typst Universe, add: authors, license (and a LICENSE
-# file), repository; check that the name is still free.
+exclude = ["cli", "tests", ".gitlab-ci.yml", "manifest.scm", "CONTRIBUTING.md"]
