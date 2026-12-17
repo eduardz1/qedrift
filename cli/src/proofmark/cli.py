@@ -464,12 +464,12 @@ def collect(config: Config) -> tuple[dict, dict, list[str], list[str]]:
     # label: run them at the same time.
     backend = Rocq(config)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        typst = pool.submit(lambda: (typst_elements(config), typst_version(), typst_sources(config)))
+        typst = pool.submit(lambda: (typst_elements(config), typst_version()))
         backend.build()
         declarations = backend.declarations()
         described = backend.describe([d["name"] for d in declarations])
         locations = backend.locations()
-        elements, version, sources = typst.result()
+        elements, version = typst.result()
     by_identifier = {}
     for label in elements:
         by_identifier.setdefault(label_identifier(label), []).append(label)
@@ -520,16 +520,6 @@ def collect(config: Config) -> tuple[dict, dict, list[str], list[str]]:
         if "reviewed" in previous.get(label, {}):
             entry["reviewed"] = previous[label]["reviewed"]
         entries[label] = entry
-    # After a Typst upgrade the content tree, hence the fingerprint, may change
-    # although nothing was edited: keep the review when the display's source
-    # text is exactly the reviewed one.
-    for label, entry in entries.items():
-        reviewed = entry.get("reviewed")
-        live = elements[label]["fingerprint"]
-        if (reviewed and reviewed["formula"] != live and reviewed.get("typst") not in (None, version)
-                and label in sources and sources[label][2] == reviewed.get("formula_source")):
-            entry["reviewed"] = dict(reviewed, formula=live, typst=version)
-            notes.append(f"{label}: formula fingerprint refreshed for Typst {version} (source unchanged)")
     for label in sorted(set(previous) - set(entries)):
         if "reviewed" in previous[label]:
             notes.append(f"{label}: reviewed link removed (no declaration or no label any more)")
@@ -556,7 +546,7 @@ def collect(config: Config) -> tuple[dict, dict, list[str], list[str]]:
 
 
 def report(certificate: dict, elements: dict, orphans: list[str], notes: list[str],
-           display: Display | None = None) -> bool:
+           display: Display | None = None, *, allow_pending: bool = False) -> bool:
     display = display or Display()
     entries = certificate.get("entries", {})
     counts = {"verified": 0, "review": 0, "unproved": 0, None: 0}
@@ -575,12 +565,14 @@ def report(certificate: dict, elements: dict, orphans: list[str], notes: list[st
         print(f"  note: {note}")
     print(f"{counts['verified']} verified, {counts['review']} to review, {counts['unproved']} not proved, "
           f"{counts[None]} labelled elements unlinked, {len(orphans)} orphan declarations")
-    return counts["review"] == counts["unproved"] == 0 and not orphans and not (set(entries) - set(elements))
+    return ((allow_pending or not counts["review"]) and not counts["unproved"]
+            and not orphans and not (set(entries) - set(elements)))
 
 
 def command_check(config: Config, arguments) -> int:
     certificate, elements, orphans, notes = collect(config)
-    ok = report(certificate, elements, orphans, notes, Display(arguments.color))
+    ok = report(certificate, elements, orphans, notes, Display(arguments.color),
+                allow_pending=arguments.allow_pending)
     rendered = render_certificate(certificate)
     current = config.certificate.read_text() if config.certificate.exists() else ""
     if arguments.frozen:
@@ -590,7 +582,7 @@ def command_check(config: Config, arguments) -> int:
     elif rendered != current:
         config.certificate.write_text(rendered)
         print(f"updated {config.certificate.name}")
-    return 0 if ok or arguments.allow_pending else 1
+    return 0 if ok else 1
 
 
 def command_status(config: Config, arguments) -> int:

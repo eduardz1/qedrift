@@ -170,7 +170,7 @@ class EndToEnd(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory()
         cls.baseline = Path(cls.temporary.name) / "baseline"
         shutil.copytree(PACKAGE, cls.baseline, ignore=shutil.ignore_patterns(
-            "proofmark.json", ".proofmark", "__pycache__", ".venv"))
+            "proofmark.json", ".proofmark", "__pycache__", ".venv", ".git", "tytanic", "tytanic.tar.xz", "dist"))
         directory = cls.baseline / "cli" / "tests" / "fixture"
         code, _ = run(directory, "check")
         assert code == 1, "unreviewed links must fail the check"
@@ -283,12 +283,30 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("Fixture.Paper.area_theorem: no label", output)
         self.assertNotIn("area-theorem", self.states())
 
+    def test_allow_pending_only_waives_review(self):
+        self.edit("main.typ", '"double"(n) = 2 n', '"double"(n) = 3 n')
+        self.assertEqual(self.check("--allow-pending")[0], 0)
+        self.edit("main.typ", "<area-theorem>", "<area-thm>")
+        self.assertEqual(self.check("--allow-pending")[0], 1)
+
+    def test_allow_pending_rejects_admitted(self):
+        self.edit("rocq/Paper.v", "Proof. exact (even_double n). Qed.", "Admitted.")
+        self.assertEqual(self.check("--allow-pending")[0], 1)
+
     def test_typst_upgrade_keeps_review(self):
         self.fake_upgrade()
         code, output = self.check()
         self.assertEqual(code, 0, output)
-        self.assertIn("refreshed", output)
         self.assertEqual(self.states()["double-def"][0], "verified")
+
+    def test_macro_edit_during_upgrade_needs_review(self):
+        self.edit("main.typ", '"double"(n) := n + n', '"double"(n) := n + #term')
+        self.edit("main.typ", "#set math", "#let term = $n$\n#set math")
+        self.assertEqual(run(self.fixture, "review", "--yes", "--by", "test")[0], 0)
+        self.fake_upgrade()
+        self.edit("main.typ", "#let term = $n$", "#let term = $n + 1$")
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.states()["double-def"], ("review", "formula changed"))
 
     def test_typst_upgrade_with_edit_needs_review(self):
         self.fake_upgrade()
@@ -301,7 +319,7 @@ class EndToEnd(unittest.TestCase):
         path = self.fixture / "proofmark.json"
         certificate = json.loads(path.read_text())
         reviewed = certificate["entries"]["double-def"]["reviewed"]
-        reviewed.update(formula="0" * 16, typst="0.0.0")
+        reviewed.update(typst="0.0.0")
         path.write_text(json.dumps(certificate))
 
     def test_rendered_equations(self):

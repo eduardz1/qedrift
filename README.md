@@ -145,6 +145,7 @@ prelude = ["From Stdlib Require Import Reals.", "Open Scope R_scope."]
 
 ```sh
 proofmark check            # build, refresh the certificate, report; exit 1 on problems
+proofmark check --allow-pending  # allow outstanding human reviews only
 proofmark check --frozen   # in CI: also fail if the committed certificate is stale
 proofmark review           # review pending links interactively
 proofmark review LABEL...  # review given links again
@@ -192,13 +193,11 @@ than wrapping each command: starting it can take longer than the check itself.
 
 ### Upgrading Typst or Rocq
 
-A new Typst version may typeset the same source into a different content
-tree, which changes fingerprints. Each review records the Typst version and the
-display's source text; when the version differs and the source text is
-byte-for-byte the reviewed one, `check` refreshes the fingerprint and keeps the
-review (it says so). Any edit to the display still requires a review. Use the
-same Typst version locally, in CI and on typst.app, so that the document and
-the certificate agree; `proofmark status` reports any disagreement.
+An upgrade keeps a review if its fingerprints are unchanged. If a
+new Typst version changes the content tree, review affected displays
+again. Identical source text in a display is insufficient because an
+imported macro can change its meaning. Use the same Typst version in
+your editor and in CI.
 
 A new Rocq version may print terms differently and so ask for reviews again;
 `review --all` shows them all.
