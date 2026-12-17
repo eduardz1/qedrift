@@ -1,6 +1,7 @@
 # QEDrift
 
 [![GitLab CI](https://gitlab.inria.fr/eocchipi/qedrift/badges/main/pipeline.svg)](https://gitlab.inria.fr/eocchipi/qedrift/-/pipelines)
+[![PyPI](https://img.shields.io/pypi/v/qedrift)](https://pypi.org/project/qedrift/)
 
 [Source](https://gitlab.inria.fr/eocchipi/qedrift) · [Issues](https://gitlab.inria.fr/eocchipi/qedrift/-/issues) · [GitHub mirror](https://github.com/eduardz1/qedrift)
 
@@ -15,43 +16,24 @@ QEDrift tracks when that review needs to be repeated.
 | outlined amber check | proved, but the formula or the formal statement changed since the last review (or never reviewed) |
 | dashed grey ring | not proved: missing, admitted, or relying on an axiom outside the allowlist |
 
-## Try it
+## Install
 
-With Guix, run the small [worked example](cli/tests/fixture) from this
-repository. The example includes one intentionally unlinked display.
+QEDrift has two halves: a Typst package that draws the marks and a
+command-line tool that runs Rocq and records reviews. The tool needs
+Python 3.11 or later, with Typst and Rocq on the `PATH` (tested with
+Typst 0.15 and Rocq 9.2).
 
 ```sh
-git clone https://gitlab.inria.fr/eocchipi/qedrift.git
-cd qedrift
-guix shell -m manifest.scm
-export PYTHONPATH="$PWD/cli/src"
-cd cli/tests/fixture
-python3 -m qedrift check --allow-pending
-typst compile --root ../../.. main.typ example.pdf
-python3 -m qedrift review
+uv tool install qedrift        # or: pipx install qedrift
 ```
 
-The example starts with four pending links. Compare the displays with the
-Rocq statements before accepting any. After review, try changing a plus
-sign in the display and recompiling the PDF. An amber mark will appear
-without running Rocq. Use `qedrift check --frozen` in CI to check both
-sides against the committed certificate.
-
-## Install from source
-
-Use a Git submodule inside the document root to pin the Typst code and
-CLI together. Run these commands from your document repository.
+The Typst package is not on Typst Universe yet. Pin it in your document
+repository at the same version as the tool:
 
 ```sh
 git submodule add https://gitlab.inria.fr/eocchipi/qedrift.git packages/qedrift
-uv tool install ./packages/qedrift/cli
+git -C packages/qedrift checkout v0.1.0
 ```
-
-Commit the submodule pointer and .gitmodules. Other contributors can
-run `git submodule update --init`. To run directly from the pinned
-source, use `uv run --project packages/qedrift/cli qedrift --help`.
-The CLI needs Python 3.11+, Typst and Rocq. Tests use Typst 0.15 and
-Rocq 9.2. No Typst Universe or PyPI publication is required.
 
 ## How a link is made
 
@@ -82,11 +64,11 @@ side.
 - **Formula fingerprint**: computed by Typst from the typeset content of the
   display (or the body and caption of a figure). Spacing and line breaks are
   ignored, so reflowing a formula keeps its review.
-- **Statement fingerprint**: computed by the tool from the declaration's type
-  (theorems) or definition (definitions), printed with all implicit arguments
-  and fully qualified names. It also covers every definition and inductive
-  type in the development that the statement refers to, found by walking
-  kernel terms, transitively. Proof changes do not affect it.
+- **Statement fingerprint**: computed from the declaration's type (theorems)
+  or definition (definitions), printed with all implicit arguments and fully
+  qualified names. It also covers every definition and inductive type of the
+  development that the statement refers to, transitively. Proof changes do
+  not affect it.
 - **Review**: `qedrift review` shows the display source and the formal
   statement side by side (with diffs since the previous review) and records
   both fingerprints. A change on either side invalidates the review.
@@ -114,20 +96,9 @@ Marks are drawn in the page foreground (which `setup` replaces), so they do
 not change the layout. `kinds` restricts which figure kinds can be linked;
 `side`, `gutter` and `size` place the marks.
 
-## The tool
+## Check and review
 
-The `qedrift` command is a Python package in [cli](cli) (Python 3.11 or
-later; Pygments 2.18 or later for syntax highlighting, optional) and needs
-Typst and the prover on the `PATH`. Run it
-with uv, or install it:
-
-```sh
-uv run --project path/to/qedrift/cli qedrift check
-uv tool install path/to/qedrift/cli        # then simply: qedrift check
-PYTHONPATH=path/to/qedrift/cli/src python3 -m qedrift check   # without uv
-```
-
-Configure it with a `qedrift.toml` next to the document:
+Configure the tool with a `qedrift.toml` next to the document:
 
 ```toml
 document = "main.typ"
@@ -152,44 +123,18 @@ qedrift review LABEL...  # review given links again
 qedrift status           # report without the prover
 ```
 
-`review` shows each pair framed, with the Typst source numbered from its file
-and both sides syntax-highlighted, and diffs against the last review when one
-exists. Colors are used on a terminal; `--color always|never` and `NO_COLOR`
-override that.
+`review` shows each pair framed and syntax-highlighted, with diffs against the
+last review. Under a display equation it also prints the formula as one line
+of text (`‖Ŝ − S‖_F / ‖S‖_F ≤ b / (‖Ŝ‖_F − b)`), read from Typst's HTML
+export. Below the formal statement it lists the definitions of the development
+that the statement uses, so it can be read without opening the sources.
+Accepting a pair accepts the definitions shown with it; later reviews show a
+definition again only if it changes. Colors are used on a terminal;
+`--color always|never` and `NO_COLOR` override that.
 
-Under the source of a display equation, `review` also shows it as one line of
-text (`‖Ŝ − S‖_F / ‖S‖_F ≤ b / (‖Ŝ‖_F − b)`), read from the MathML of Typst's
-HTML export, which runs alongside the check. For this `setup` tags labelled
-display equations, only when the tool compiles with `--input
-qedrift-render`; documents are otherwise unaffected. The text follows the
-MathML structure and the Unicode character database, with no symbol tables of
-its own. Figures (theorems, algorithms) are shown as source only, since HTML
-export may drop their layout. HTML export is experimental in Typst: if it
-fails, the review says so and goes on without the text, which is never part of
-a fingerprint.
-
-Below the formal statement, `review` lists the definitions of the development
-that it uses (directly or through other definitions), in the order they are
-mentioned, so that the statement can be read without opening the sources.
-Accepting a pair accepts the definitions shown with it. The certificate
-records each accepted definition, and later reviews show a definition again
-only if it changes, with a diff. Definitions that are linked to labels
-themselves are only named: their own review covers them.
-
-`check` compiles a copy of the development under `.qedrift/` (only changed
-modules) and loads [describe.v](cli/src/qedrift/describe.v), an Ltac2 script that walks
-kernel terms: it reports each declaration's kind, type, body (when
-transparent, by a single delta step) and the global references they contain,
-in a small line protocol. Only `Print Assumptions` output is read as text, and
-an unexpected format is an error. Declarations and their lines come from the
-`.glob` files.
-
-Typst and Rocq run at the same time. On the Rocq side `Print Assumptions`
-dominates (it walks every proof a theorem depends on, the standard library
-included) and is split across `jobs` processes. A check then takes about as long
-as one `typst compile` of the document. If the tools come from an environment
-manager such as `guix shell` or `nix shell`, enter that environment once rather
-than wrapping each command: starting it can take longer than the check itself.
+A check takes about as long as one `typst compile` of the document. If Typst
+and Rocq come from `guix shell` or `nix shell`, enter that environment once
+rather than wrapping each command.
 
 ### Upgrading Typst or Rocq
 
@@ -201,42 +146,6 @@ your editor and in CI.
 
 A new Rocq version may print terms differently and so ask for reviews again;
 `review --all` shows them all.
-
-## Tests
-
-The Typst package is tested with [Tytanic](https://github.com/typst-community/tytanic)
-(`tt`, 0.4.1, which embeds Typst 0.15.1), from this directory:
-
-```sh
-tt run        # all tests
-tt update     # regenerate reference images after an intended visual change
-```
-
-- `fingerprint`: layout, spacing and labels do not change a fingerprint; any
-  change of symbol, argument, relation, prose or caption does.
-- `fingerprint-pinned`: fingerprints of typical formulas, pinned. It fails when
-  a Typst release changes how content is represented, before marks change
-  colour in users' documents.
-- `status`: the status table in [tests/status/cases.json](tests/status/cases.json),
-  shared with the tool's tests so that both implementations agree.
-- `no-certificate`: the document compiles and records its elements without a
-  certificate (a project not yet checked).
-- `marks`, `margins`: reference images of every mark, the summary, and margin
-  set-ups (automatic, relative, two-sided, right side, inside a list).
-
-The tool is tested with the standard library's `unittest`, from `cli`:
-
-```sh
-uv run python -m unittest discover -s tests -v
-```
-
-The parsing and status tests need nothing else. The end-to-end tests (skipped
-without `typst` and `rocq` on the `PATH`) review a small fixture document and
-Rocq project in [cli/tests/fixture](cli/tests/fixture), then edit either side: a
-formula, a reflowed formula, the prose of a statement, a definition and an
-inductive type used by statements, a proof, an `Admitted`, a renamed label, a
-Typst upgrade. They also check that the document computes the same statuses as
-the tool.
 
 ## Limits
 
@@ -253,7 +162,8 @@ the tool.
 
 ## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to try the worked example from source,
+run the tests, or learn how the tool works and how releases are made.
 Copyright 2026 Eduard Occhipinti. The Typst package and CLI are free software
 under the [GNU General Public License](LICENSE), version 3 or any later
 version, without warranty.
